@@ -15,8 +15,36 @@ import {
   formatCapitalCompact,
   formatIncorporationDate,
 } from '../utils/formatters.ts';
+import {
+  getHighlightSegments,
+  type HighlightField,
+} from '../utils/highlight.ts';
 import { CompanyDetails } from './CompanyDetails.tsx';
 import { StatusBadge } from './StatusBadge.tsx';
+
+function renderHighlighted(
+  text: string,
+  query: string,
+  matchType: SearchMatchType,
+  field: HighlightField,
+) {
+  const segments = getHighlightSegments(text, query, matchType, field);
+  if (segments.length === 1 && !segments[0]?.highlighted) {
+    return text;
+  }
+  return segments.map((segment, index) =>
+    segment.highlighted ? (
+      <mark
+        key={index}
+        className="rounded-sm bg-amber-200/70 px-0.5 text-inherit"
+      >
+        {segment.text}
+      </mark>
+    ) : (
+      <span key={index}>{segment.text}</span>
+    ),
+  );
+}
 
 function getMatchBadgeClass(matchType: SearchMatchType): string {
   switch (matchType) {
@@ -36,6 +64,7 @@ function getMatchBadgeClass(matchType: SearchMatchType): string {
 
 export interface CompanyCardProps {
   readonly result: SearchResult;
+  readonly query: string;
   readonly showMatchReason: boolean;
   readonly duplicateCount: number;
   readonly onCompareDuplicates: (companyName: string) => void;
@@ -44,6 +73,7 @@ export interface CompanyCardProps {
 
 export function CompanyCard({
   result,
+  query,
   showMatchReason,
   duplicateCount,
   onCompareDuplicates,
@@ -92,7 +122,7 @@ export function CompanyCard({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="min-w-0 break-words text-base font-semibold leading-snug text-[#2B2D31]">
-                {company.name}
+                {renderHighlighted(company.name, query, matchType, 'name')}
               </h3>
               {showMatchReason && matchType !== 'browse' && (
                 <span
@@ -118,7 +148,13 @@ export function CompanyCard({
                   aria-hidden="true"
                 />
                 <span className="min-w-0 break-words">
-                  Formerly: {company.old_name}
+                  Formerly:{' '}
+                  {renderHighlighted(
+                    company.old_name,
+                    query,
+                    matchType,
+                    'old_name',
+                  )}
                 </span>
               </p>
             )}
@@ -133,7 +169,12 @@ export function CompanyCard({
           <div className="col-span-2 sm:col-span-1">
             <dt className="text-[#5F6570]">CIN</dt>
             <dd className="mt-0.5 font-mono text-[12px] font-medium text-[#2B2D31] tabular-nums break-all sm:break-normal">
-              {company.company_number}
+              {renderHighlighted(
+                company.company_number,
+                query,
+                matchType,
+                'cin',
+              )}
             </dd>
           </div>
           <div>

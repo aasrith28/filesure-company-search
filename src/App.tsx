@@ -104,8 +104,8 @@ export function App() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        <div className="space-y-4 sm:space-y-5">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-4 sm:px-6 sm:py-5">
+        <div className="space-y-3 sm:space-y-3.5">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[#2B2D31] sm:text-3xl">
               Find any Indian company record
@@ -210,6 +210,7 @@ export function App() {
           ) : (
             <SearchResults
               key={resultsKey}
+              query={query}
               paginatedPrimaryResults={paginatedPrimaryResults}
               similarResults={similarResults}
               showingOnlySimilar={showingOnlySimilar}

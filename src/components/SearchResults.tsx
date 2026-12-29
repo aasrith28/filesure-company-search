@@ -6,6 +6,7 @@ import { CompanyCard } from './CompanyCard.tsx';
 import { Pagination } from './Pagination.tsx';
 
 export interface SearchResultsProps {
+  readonly query: string;
   readonly paginatedPrimaryResults: ReadonlyArray<SearchResult>;
   readonly similarResults: ReadonlyArray<SearchResult>;
   readonly showingOnlySimilar: boolean;
@@ -20,6 +21,7 @@ export interface SearchResultsProps {
 }
 
 export function SearchResults({
+  query,
   paginatedPrimaryResults,
   similarResults,
   showingOnlySimilar,
@@ -65,6 +67,7 @@ export function SearchResults({
             <div key={result.company.company_number} role="listitem">
               <CompanyCard
                 result={result}
+                query={query}
                 showMatchReason={hasActiveQuery}
                 duplicateCount={duplicateCount}
                 onCompareDuplicates={onCompareDuplicates}
@@ -139,6 +142,7 @@ export function SearchResults({
                     <div key={result.company.company_number} role="listitem">
                       <CompanyCard
                         result={result}
+                        query={query}
                         showMatchReason
                         duplicateCount={duplicateCount}
                         onCompareDuplicates={onCompareDuplicates}
