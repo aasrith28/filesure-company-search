@@ -1,12 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
+  Check,
   ChevronDown,
   ChevronUp,
+  Copy,
   GitCompareArrows,
   History,
 } from 'lucide-react';
 import type { Company } from '../types/company.ts';
 import type { SearchMatchType, SearchResult } from '../types/search.ts';
+import { copyToClipboard } from '../utils/copyToClipboard.ts';
 import {
   formatCapitalCompact,
   formatIncorporationDate,
@@ -46,12 +50,36 @@ export function CompanyCard({
   muted = false,
 }: CompanyCardProps) {
   const [expanded, setExpanded] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>(
+    'idle',
+  );
+  const copyTimerRef = useRef<number | null>(null);
   const { company, matchLabel, matchType } = result;
   const detailsId = `details-${company.company_number}`;
   const isFormerMatch =
     matchType === 'former_exact' ||
     matchType === 'former_partial' ||
     matchType === 'fuzzy_former';
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  async function handleCopyCin() {
+    const ok = await copyToClipboard(company.company_number);
+    setCopyStatus(ok ? 'copied' : 'error');
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyStatus('idle');
+      copyTimerRef.current = null;
+    }, 2500);
+  }
 
   return (
     <article
@@ -134,7 +162,43 @@ export function CompanyCard({
           expanded ? 'border-b-0' : ''
         }`}
       >
-        <div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCopyCin}
+            aria-label={`Copy CIN ${company.company_number}`}
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-medium transition sm:min-h-0 sm:min-w-0 sm:px-2.5 sm:py-1 ${
+              copyStatus === 'copied'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                : copyStatus === 'error'
+                  ? 'border-red-200 bg-red-50 text-red-800'
+                  : 'border-[#D3D7DE] bg-white text-[#2B2D31] hover:border-[#2B2D31]/40 hover:bg-[#F5F6F8]'
+            }`}
+          >
+            {copyStatus === 'copied' ? (
+              <>
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Copied</span>
+              </>
+            ) : copyStatus === 'error' ? (
+              <>
+                <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Copy failed</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Copy CIN</span>
+              </>
+            )}
+          </button>
+          <span className="sr-only" role="status" aria-live="polite">
+            {copyStatus === 'copied'
+              ? `Copied CIN ${company.company_number}`
+              : copyStatus === 'error'
+                ? 'Failed to copy CIN to clipboard'
+                : ''}
+          </span>
           {duplicateCount > 1 && (
             <button
               type="button"
