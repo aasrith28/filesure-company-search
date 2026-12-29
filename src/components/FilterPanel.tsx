@@ -49,9 +49,9 @@ export function FilterPanel({
   return (
     <section
       aria-label="Filters and sorting"
-      className="rounded-xl border border-[#D3D7DE] bg-white p-3.5 shadow-[0_1px_2px_rgba(43,45,49,0.04)] sm:p-4"
+      className="rounded-xl border border-[#D3D7DE] bg-white p-3 shadow-[0_1px_2px_rgba(43,45,49,0.04)]"
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[auto_1fr_1fr_1fr_auto] lg:items-end">
+      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3 md:items-end md:gap-3 lg:grid-cols-[auto_1fr_1fr_1fr]">
         <div className="hidden items-center gap-1.5 pb-2 text-xs font-semibold tracking-wide text-[#43474F] uppercase lg:flex">
           <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Filters</span>
@@ -68,7 +68,7 @@ export function FilterPanel({
             id="filter-state"
             value={stateFilter}
             onChange={(event) => onStateChange(event.target.value)}
-            className="w-full rounded-lg border border-[#D3D7DE] bg-[#F5F6F8] px-3 py-2 text-sm text-[#2B2D31] transition hover:border-[#B6BCC6] focus:border-[#C8102E] focus:bg-white focus:outline-none"
+            className="min-h-[44px] w-full rounded-lg border border-[#D3D7DE] bg-[#F5F6F8] px-3 py-2 text-sm text-[#2B2D31] transition hover:border-[#B6BCC6] focus:border-[#C8102E] focus:bg-white focus:outline-none md:min-h-0 md:py-1.5"
           >
             <option value="">All states</option>
             {states.map((state) => (
@@ -90,7 +90,7 @@ export function FilterPanel({
             id="filter-status"
             value={statusFilter}
             onChange={(event) => onStatusChange(event.target.value)}
-            className="w-full rounded-lg border border-[#D3D7DE] bg-[#F5F6F8] px-3 py-2 text-sm text-[#2B2D31] transition hover:border-[#B6BCC6] focus:border-[#C8102E] focus:bg-white focus:outline-none"
+            className="min-h-[44px] w-full rounded-lg border border-[#D3D7DE] bg-[#F5F6F8] px-3 py-2 text-sm text-[#2B2D31] transition hover:border-[#B6BCC6] focus:border-[#C8102E] focus:bg-white focus:outline-none md:min-h-0 md:py-1.5"
           >
             <option value="">All statuses</option>
             {statuses.map((status) => (
@@ -112,7 +112,7 @@ export function FilterPanel({
             id="sort-by"
             value={sortBy}
             onChange={(event) => onSortChange(event.target.value as SortOption)}
-            className="w-full rounded-lg border border-[#D3D7DE] bg-[#F5F6F8] px-3 py-2 text-sm text-[#2B2D31] transition hover:border-[#B6BCC6] focus:border-[#C8102E] focus:bg-white focus:outline-none"
+            className="min-h-[44px] w-full rounded-lg border border-[#D3D7DE] bg-[#F5F6F8] px-3 py-2 text-sm text-[#2B2D31] transition hover:border-[#B6BCC6] focus:border-[#C8102E] focus:bg-white focus:outline-none md:min-h-0 md:py-1.5"
           >
             {sortOptions.map((option) => (
               <option key={option.value} value={option.value}>
@@ -121,19 +121,20 @@ export function FilterPanel({
             ))}
           </select>
         </div>
+      </div>
 
-        <div className="flex items-end sm:col-span-2 lg:col-span-1">
+      {hasActiveFilters && (
+        <div className="mt-2 flex justify-end border-t border-[#E3E6EB]/70 pt-1.5">
           <button
             type="button"
             onClick={onClearFilters}
-            disabled={!hasActiveFilters}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#D3D7DE] bg-white px-3.5 py-2 text-sm font-medium text-[#2B2D31] transition hover:bg-[#F5F6F8] disabled:cursor-not-allowed disabled:opacity-45 lg:w-auto"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded px-2 py-1 text-xs font-medium text-[#C8102E] transition hover:bg-[#C8102E]/8 hover:text-[#A50D25] md:min-h-0 md:py-0.5"
           >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            <RotateCcw className="h-3 w-3" aria-hidden="true" />
             <span>Clear filters</span>
           </button>
         </div>
-      </div>
+      )}
     </section>
   );
 }

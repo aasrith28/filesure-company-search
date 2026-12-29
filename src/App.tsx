@@ -10,6 +10,7 @@ import { FilterPanel } from './components/FilterPanel.tsx';
 import { SearchResults } from './components/SearchResults.tsx';
 import { EmptyState } from './components/EmptyState.tsx';
 import { CompareDrawer } from './components/CompareDrawer.tsx';
+import { getInlineAutofill } from './utils/autofill.ts';
 
 const companies = companiesRaw as Company[];
 
@@ -64,6 +65,13 @@ export function App() {
 
   const hasResults = mainCount > 0 || similarCount > 0;
   const resultsKey = `${query}|${stateFilter}|${statusFilter}`;
+  const autofillSuggestion = useMemo(
+    () =>
+      hasActiveQuery
+        ? getInlineAutofill(query, paginatedPrimaryResults[0])
+        : null,
+    [hasActiveQuery, query, paginatedPrimaryResults],
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-[#E6E8EC] text-[#2B2D31]">
@@ -121,6 +129,7 @@ export function App() {
             value={query}
             onChange={setQuery}
             onClear={() => setQuery('')}
+            autofillSuggestion={autofillSuggestion}
             isFuzzySkippedForLength={isFuzzySkippedForLength}
             exampleQueries={EXAMPLE_QUERIES}
           />

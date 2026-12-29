@@ -6,6 +6,7 @@ export interface SearchBarProps {
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly onClear: () => void;
+  readonly autofillSuggestion?: string | null;
   readonly isFuzzySkippedForLength: boolean;
   readonly exampleQueries: ReadonlyArray<{
     readonly label: string;
@@ -17,6 +18,7 @@ export function SearchBar({
   value,
   onChange,
   onClear,
+  autofillSuggestion = null,
   isFuzzySkippedForLength,
   exampleQueries,
 }: SearchBarProps) {
@@ -79,12 +81,39 @@ export function SearchBar({
     if (event.key === 'Escape' && value.length > 0) {
       event.preventDefault();
       onClear();
+      return;
+    }
+
+    if (autofillSuggestion) {
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        onChange(autofillSuggestion);
+        return;
+      }
+
+      if (event.key === 'ArrowRight') {
+        const input = event.currentTarget;
+        const cursorAtEnd =
+          input.selectionStart === value.length &&
+          input.selectionEnd === value.length;
+        if (cursorAtEnd) {
+          event.preventDefault();
+          onChange(autofillSuggestion);
+        }
+      }
     }
   }
 
+  const autofillRemainder =
+    autofillSuggestion &&
+    autofillSuggestion.length > value.length &&
+    autofillSuggestion.toLowerCase().startsWith(value.toLowerCase())
+      ? autofillSuggestion.slice(value.length)
+      : '';
+
   return (
     <div className="space-y-3">
-      <div className="relative">
+      <div className="relative rounded-xl bg-white">
         <label htmlFor="company-search-input" className="sr-only">
           Search by company name, former name, or CIN
         </label>
@@ -92,6 +121,15 @@ export function SearchBar({
           className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-[#5F6570]"
           aria-hidden="true"
         />
+        {autofillRemainder && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre rounded-xl border border-transparent py-3.5 pr-12 pl-12 text-base sm:pr-20"
+          >
+            <span className="invisible">{value}</span>
+            <span className="text-[#9AA1AD]">{autofillRemainder}</span>
+          </div>
+        )}
         <input
           ref={inputRef}
           id="company-search-input"
@@ -102,7 +140,7 @@ export function SearchBar({
           autoComplete="off"
           spellCheck={false}
           placeholder="Search by company name, former name, or CIN (exact or partial)…"
-          className="w-full min-w-0 rounded-xl border border-[#D3D7DE] bg-white py-3.5 pr-12 pl-12 text-base text-[#2B2D31] shadow-[0_1px_2px_rgba(43,45,49,0.06)] transition placeholder:text-[#6B717C] hover:border-[#B6BCC6] focus:border-[#C8102E] focus:ring-2 focus:ring-[#C8102E]/15 focus:outline-none focus-visible:outline-none sm:pr-20 [&::-webkit-search-cancel-button]:hidden"
+          className="relative w-full min-w-0 rounded-xl border border-[#D3D7DE] bg-transparent py-3.5 pr-12 pl-12 text-base text-[#2B2D31] shadow-[0_1px_2px_rgba(43,45,49,0.06)] transition placeholder:text-[#6B717C] hover:border-[#B6BCC6] focus:border-[#C8102E] focus:ring-2 focus:ring-[#C8102E]/15 focus:outline-none focus-visible:outline-none sm:pr-20 [&::-webkit-search-cancel-button]:hidden"
         />
         <div className="absolute top-1/2 right-3 flex -translate-y-1/2 items-center gap-2">
           {value.length > 0 ? (
