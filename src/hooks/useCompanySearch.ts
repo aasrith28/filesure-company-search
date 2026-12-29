@@ -1,8 +1,12 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Company } from '../types/company.ts';
 import type { SearchResult, SortOption } from '../types/search.ts';
 import { getUniqueStates, getUniqueStatuses } from '../utils/dataValidation.ts';
 import { createCompanySearchEngine } from '../utils/searchEngine.ts';
+import {
+  buildUrlSearchString,
+  parseUrlSearchState,
+} from '../utils/urlState.ts';
 
 export const RESULTS_PER_PAGE = 20;
 
@@ -39,17 +43,6 @@ export interface UseCompanySearchResult {
 export function useCompanySearch(
   companies: ReadonlyArray<Company>,
 ): UseCompanySearchResult {
-  const [query, setQueryState] = useState('');
-  const [stateFilter, setStateFilterState] = useState('');
-  const [statusFilter, setStatusFilterState] = useState('');
-  const [manualSort, setManualSort] = useState<SortOption | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
-
-  const engine = useMemo(
-    () => createCompanySearchEngine(companies),
-    [companies],
-  );
-
   const availableStates = useMemo(
     () => getUniqueStates(companies),
     [companies],
@@ -59,6 +52,104 @@ export function useCompanySearch(
     () => getUniqueStatuses(companies),
     [companies],
   );
+
+  const initialUrlState = useMemo(
+    () =>
+      typeof window !== 'undefined'
+        ? parseUrlSearchState(
+            window.location.search,
+            availableStates,
+            availableStatuses,
+          )
+        : { query: '', stateFilter: '', statusFilter: '', sortBy: null },
+    [availableStates, availableStatuses],
+  );
+
+  const [query, setQueryState] = useState(initialUrlState.query);
+  const [stateFilter, setStateFilterState] = useState(
+    initialUrlState.stateFilter,
+  );
+  const [statusFilter, setStatusFilterState] = useState(
+    initialUrlState.statusFilter,
+  );
+  const [manualSort, setManualSort] = useState<SortOption | null>(
+    initialUrlState.sortBy,
+  );
+  const [currentPage, setCurrentPage] = useState(1);
+  const isPopStateRef = useRef(false);
+
+  const engine = useMemo(
+    () => createCompanySearchEngine(companies),
+    [companies],
+  );
+
+  // Restore state when navigating back/forward.
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    function handlePopState() {
+      const next = parseUrlSearchState(
+        window.location.search,
+        availableStates,
+        availableStatuses,
+      );
+      isPopStateRef.current = true;
+      setQueryState(next.query);
+      setStateFilterState(next.stateFilter);
+      setStatusFilterState(next.statusFilter);
+      setManualSort(next.sortBy);
+      setCurrentPage(1);
+    }
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [availableStates, availableStatuses]);
+
+  // Keep query, state, status, and sort reflected in the URL.
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    if (isPopStateRef.current) {
+      isPopStateRef.current = false;
+      return;
+    }
+
+    const nextSearch = buildUrlSearchString(
+      {
+        query,
+        stateFilter,
+        statusFilter,
+        sortBy: manualSort,
+      },
+      window.location.search,
+    );
+
+    if (nextSearch !== window.location.search) {
+      const nextUrl = `${window.location.pathname}${nextSearch}${window.location.hash}`;
+      const prevParams = new URLSearchParams(window.location.search);
+      const prevState = prevParams.get('state') ?? '';
+      const prevStatus = prevParams.get('status') ?? '';
+      const prevSort = prevParams.get('sort') ?? '';
+      const onlyQueryEdited =
+        prevState === stateFilter &&
+        prevStatus === statusFilter &&
+        prevSort === (manualSort ?? '') &&
+        (prevParams.get('q') ?? '').trim().length > 0 &&
+        query.trim().length > 0;
+
+      if (onlyQueryEdited) {
+        window.history.replaceState(null, '', nextUrl);
+      } else {
+        window.history.pushState(null, '', nextUrl);
+      }
+    }
+  }, [query, stateFilter, statusFilter, manualSort]);
 
   // Only group exact duplicate current names (never near-twins).
   const duplicateGroupsByName = useMemo(() => {
