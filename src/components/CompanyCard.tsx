@@ -1,0 +1,171 @@
+import { useState } from 'react';
+import {
+  ChevronDown,
+  ChevronUp,
+  GitCompareArrows,
+  History,
+} from 'lucide-react';
+import type { Company } from '../types/company.ts';
+import type { SearchMatchType, SearchResult } from '../types/search.ts';
+import {
+  formatCapitalCompact,
+  formatIncorporationDate,
+} from '../utils/formatters.ts';
+import { CompanyDetails } from './CompanyDetails.tsx';
+import { StatusBadge } from './StatusBadge.tsx';
+
+function getMatchBadgeClass(matchType: SearchMatchType): string {
+  switch (matchType) {
+    case 'cin_exact':
+    case 'cin_partial':
+      return 'border-[#2B2D31]/20 bg-[#2B2D31]/8 text-[#2B2D31]';
+    case 'former_exact':
+    case 'former_partial':
+      return 'border-amber-200 bg-amber-50 text-amber-900';
+    case 'fuzzy_current':
+    case 'fuzzy_former':
+      return 'border-[#D3D7DE] bg-[#F5F6F8] text-[#43474F]';
+    default:
+      return 'border-[#D3D7DE] bg-white text-[#43474F]';
+  }
+}
+
+export interface CompanyCardProps {
+  readonly result: SearchResult;
+  readonly showMatchReason: boolean;
+  readonly duplicateCount: number;
+  readonly onCompareDuplicates: (companyName: string) => void;
+  readonly muted?: boolean;
+}
+
+export function CompanyCard({
+  result,
+  showMatchReason,
+  duplicateCount,
+  onCompareDuplicates,
+  muted = false,
+}: CompanyCardProps) {
+  const [expanded, setExpanded] = useState(false);
+  const { company, matchLabel, matchType } = result;
+  const detailsId = `details-${company.company_number}`;
+  const isFormerMatch =
+    matchType === 'former_exact' ||
+    matchType === 'former_partial' ||
+    matchType === 'fuzzy_former';
+
+  return (
+    <article
+      className={`overflow-hidden rounded-xl border border-[#D3D7DE] bg-white shadow-[0_1px_2px_rgba(43,45,49,0.04)] transition hover:border-[#B6BCC6] ${
+        muted ? 'border-[#DCE0E6]' : ''
+      }`}
+    >
+      <div className="px-4 pt-4 sm:px-5 sm:pt-4.5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="min-w-0 break-words text-base font-semibold leading-snug text-[#2B2D31]">
+                {company.name}
+              </h3>
+              {showMatchReason && matchType !== 'browse' && (
+                <span
+                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${getMatchBadgeClass(
+                    matchType,
+                  )}`}
+                >
+                  {matchLabel}
+                </span>
+              )}
+            </div>
+
+            {company.old_name && (
+              <p
+                className={`mt-1 flex items-start gap-1.5 text-xs ${
+                  isFormerMatch
+                    ? 'font-medium text-amber-900'
+                    : 'text-[#5F6570]'
+                }`}
+              >
+                <History
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 break-words">
+                  Formerly: {company.old_name}
+                </span>
+              </p>
+            )}
+          </div>
+
+          <div className="shrink-0">
+            <StatusBadge status={company.status} />
+          </div>
+        </div>
+
+        <dl className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs sm:grid-cols-4">
+          <div className="col-span-2 sm:col-span-1">
+            <dt className="text-[#5F6570]">CIN</dt>
+            <dd className="mt-0.5 font-mono text-[12px] font-medium text-[#2B2D31] tabular-nums break-all sm:break-normal">
+              {company.company_number}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[#5F6570]">State</dt>
+            <dd className="mt-0.5 font-medium text-[#2B2D31]">
+              {company.state}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[#5F6570]">Incorporated</dt>
+            <dd className="mt-0.5 font-medium text-[#2B2D31] tabular-nums">
+              {formatIncorporationDate(company.incorporated)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[#5F6570]">Paid-up capital</dt>
+            <dd className="mt-0.5 font-medium text-[#2B2D31] tabular-nums">
+              {formatCapitalCompact(company.paid_up_capital_inr)}
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <div
+        className={`mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E3E6EB]/80 px-4 py-2.5 sm:px-5 ${
+          expanded ? 'border-b-0' : ''
+        }`}
+      >
+        <div>
+          {duplicateCount > 1 && (
+            <button
+              type="button"
+              onClick={() => onCompareDuplicates(company.name)}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#D3D7DE] bg-[#F5F6F8] px-3 py-2 text-xs font-medium text-[#2B2D31] transition hover:border-[#2B2D31]/40 hover:bg-[#E6E8EC]/70 sm:min-h-0 sm:px-2.5 sm:py-1"
+            >
+              <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Same name ({duplicateCount}) · Compare</span>
+            </button>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setExpanded((prev) => !prev)}
+          aria-expanded={expanded}
+          aria-controls={detailsId}
+          className="inline-flex min-h-[44px] items-center gap-1 rounded-md px-3 py-2 text-xs font-medium text-[#43474F] transition hover:bg-[#F5F6F8] hover:text-[#2B2D31] sm:min-h-0 sm:px-2 sm:py-1"
+        >
+          <span>{expanded ? 'Hide details' : 'Details'}</span>
+          {expanded ? (
+            <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+
+      {expanded && <CompanyDetails company={company} id={detailsId} />}
+    </article>
+  );
+}
+
+export type { Company };
